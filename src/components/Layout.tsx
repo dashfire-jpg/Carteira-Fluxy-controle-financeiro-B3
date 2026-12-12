@@ -20,7 +20,8 @@ import {
   MessageSquare,
   ArrowUpDown,
   Target,
-  Gauge
+  Gauge,
+  FileDown
 } from 'lucide-react';
 import { auth, googleProvider, db } from '../firebase';
 import { signInWithPopup, signOut, onAuthStateChanged, User } from 'firebase/auth';
@@ -250,6 +251,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
     { id: 'dividends', label: 'Dividendos', icon: CircleDollarSign },
     { id: 'metas', label: 'Metas e aporte', icon: Target },
     { id: 'impostos', label: 'IR estimado', icon: Gauge },
+    { id: 'relatorios', label: 'Relatórios PDF', icon: FileDown },
     { id: 'blockchain', label: 'Blockchain', icon: ShieldCheck },
     { id: 'support', label: 'Apoiar', icon: Heart },
     { id: 'legal', label: 'Termos e privacidade', icon: FileText },
@@ -297,7 +299,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                 />
               )}
               <item.icon size={20} className={activeTab === item.id ? 'text-emerald-500' : 'text-zinc-500 group-hover:text-zinc-300 transition-colors'} />
-              <span className="font-black text-[10px] uppercase tracking-[0.3em] relative z-10">{item.label}</span>
+              <span className="font-black text-[11px] uppercase tracking-[0.18em] relative z-10">{item.label}</span>
             </button>
           ))}
         </nav>
@@ -356,7 +358,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="fixed inset-0 z-50 bg-zinc-950/95 backdrop-blur-3xl p-10 md:hidden flex flex-col"
+            className="fixed inset-0 z-50 bg-zinc-950/95 backdrop-blur-3xl p-6 md:hidden flex flex-col overflow-y-auto"
           >
             <div className="flex justify-between items-center mb-16">
               <div className="flex items-center gap-4">
@@ -369,7 +371,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                 <X size={28} />
               </button>
             </div>
-            <nav className="space-y-6 flex-1">
+            <nav className="space-y-3 flex-1">
               {navItems.map((item) => (
                 <button
                   key={item.id}
@@ -377,7 +379,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                     setActiveTab(item.id);
                     setIsMenuOpen(false);
                   }}
-                  className={`w-full flex items-center gap-6 px-8 py-6 rounded-[2.5rem] text-xl font-black uppercase tracking-[0.2em] transition-all ${
+                  className={`w-full flex items-center gap-6 px-6 py-4 rounded-[2rem] text-base font-black uppercase tracking-[0.2em] transition-all ${
                     activeTab === item.id 
                     ? 'bg-emerald-500/10 text-emerald-500 border border-white/10' 
                     : 'text-zinc-500 border border-transparent'
@@ -390,7 +392,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
               
               <button
                 onClick={() => window.location.href = 'mailto:dashfire@gmail.com'}
-                className="w-full flex items-center gap-6 px-8 py-6 rounded-[2.5rem] text-xl font-black uppercase tracking-[0.2em] text-blue-500 bg-blue-500/5 border border-white/5"
+                className="w-full flex items-center gap-6 px-6 py-4 rounded-[2rem] text-base font-black uppercase tracking-[0.2em] text-blue-500 bg-blue-500/5 border border-white/5"
               >
                 <MessageSquare size={28} />
                 <span>Fale Conosco</span>
@@ -410,8 +412,9 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
       </AnimatePresence>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 overflow-y-auto p-4 md:p-8">
+      <main className="flex-1 min-w-0 overflow-y-auto p-4 md:p-8"><div className="max-w-[1400px] mx-auto w-full">
         {children}
+        </div>
       </main>
     </div>
   );

@@ -19,3 +19,21 @@
     backdrop-filter: blur(64px);
   }
 }
+
+/* Auditoria de layout 2026-12-12: números alinhados em colunas,
+   foco visível p/ teclado, respeito a movimento reduzido. */
+@layer base {
+  body {
+    font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(16 185 129 / 0.7);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { Portfolio } from './components/Portfolio';
 import { Dividends } from './components/Dividends';
 import { Goals } from './components/Goals';
 import { TaxPanel } from './components/TaxPanel';
+import { ReportsPanel } from './components/ReportsPanel';
 import { Transactions } from './components/Transactions';
 import { ImportExport } from './components/ImportExport';
 import { BlockchainAudit } from './components/BlockchainAudit';
@@ -223,6 +224,9 @@ export default function App() {
       {activeTab === 'metas' && <Goals assets={assets} />}
       {activeTab === 'impostos' && (
         <TaxPanel assets={assets} transactions={transactions} dividends={dividends} />
+      )}
+      {activeTab === 'relatorios' && (
+        <ReportsPanel assets={assets} transactions={transactions} dividends={dividends} />
       )}
       {activeTab === 'blockchain' && <BlockchainAudit assets={assets} transactions={transactions} />}
       {activeTab === 'support' && <Support />}
