@@ -244,6 +244,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
   const navItems = [
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'portfolio', label: 'Carteira', icon: Briefcase },
+    { id: 'mercado', label: 'Mercado', icon: TrendingUp },
     { id: 'transactions', label: 'Histórico', icon: ArrowLeftRight },
     { id: 'importar', label: 'Importar/Exportar', icon: ArrowUpDown },
     { id: 'dividends', label: 'Dividendos', icon: CircleDollarSign },
