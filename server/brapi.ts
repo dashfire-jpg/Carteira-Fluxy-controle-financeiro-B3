@@ -33,6 +33,7 @@
  */
 
 import { brapiUsageCounter, getBrapiUsage } from './brapiUsage';
+import { sectorFor } from '../src/lib/market';
 import {
   classifyAssetType,
   type AssetClassification,
@@ -120,7 +121,8 @@ export function parseQuoteExtras(quote: any): {
   return {
     changePercent,
     volume: num(quote?.regularMarketVolume),
-    sector: str(profile.sector),
+    // Setor: mapa curado local (PT) preenche o que a brapi não entrega.
+    sector: sectorFor(String(quote?.symbol ?? ''), str(profile.sector)),
     industry: str(profile.industry),
   };
 }
@@ -750,28 +752,95 @@ async function fetchIndexQuote(
   return result;
 }
 
+/** Parse da PTAX do BCB (Olinda): último fechamento + variação vs anterior. */
+export function parsePtax(data: any): {
+  value: number | null;
+  changePercent: number | null;
+  updatedAt: string | null;
+} {
+  const rows = (Array.isArray(data?.value) ? data.value : [])
+    .filter(
+      (r: any) =>
+        typeof r?.cotacaoVenda === 'number' &&
+        r.cotacaoVenda > 0 &&
+        typeof r?.dataHoraCotacao === 'string',
+    )
+    .sort((a: any, b: any) => a.dataHoraCotacao.localeCompare(b.dataHoraCotacao));
+  const last = rows[rows.length - 1];
+  if (!last) return { value: null, changePercent: null, updatedAt: null };
+  const prev = rows[rows.length - 2];
+  return {
+    value: last.cotacaoVenda,
+    changePercent:
+      prev && prev.cotacaoVenda > 0
+        ? ((last.cotacaoVenda - prev.cotacaoVenda) / prev.cotacaoVenda) * 100
+        : null,
+    updatedAt: last.dataHoraCotacao.slice(0, 10),
+  };
+}
+
+function mmDdYyyy(d: Date): string {
+  const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${mm}-${dd}-${d.getUTCFullYear()}`;
+}
+
+/**
+ * Dólar oficial: PTAX de venda do Banco Central (Olinda, gratuito, sem
+ * chave) — a brapi gratuita não entrega câmbio. Últimos 10 dias p/
+ * cobrir fim de semana/feriado; variação vs fechamento anterior.
+ */
+async function fetchDolarPtax(): Promise<MarketIndexQuote> {
+  const key = 'index:USD-PTAX';
+  const cached = getCached<MarketIndexQuote>(key);
+  if (cached) return cached.data;
+  let parsed = parsePtax(null);
+  try {
+    const end = new Date();
+    const start = new Date(end.getTime() - 10 * 86_400_000);
+    const url =
+      'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/' +
+      `CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)` +
+      `?@dataInicial='${mmDdYyyy(start)}'&@dataFinalCotacao='${mmDdYyyy(end)}'&$format=json`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
+    if (res.ok) parsed = parsePtax(await res.json());
+  } catch (e) {
+    console.error('BCB PTAX -> erro de rede:', e);
+  }
+  const result: MarketIndexQuote = {
+    id: 'dolar',
+    label: 'Dólar PTAX (BCB)',
+    value: parsed.value,
+    changePercent: parsed.changePercent,
+    updatedAt: parsed.updatedAt,
+    unavailableReason:
+      parsed.value == null ? 'Indisponível na fonte no momento (BCB PTAX).' : null,
+  };
+  if (parsed.value != null) setCached(key, result, QUOTES_TTL_MS);
+  return result;
+}
+
 export async function fetchMarketIndices(): Promise<MarketIndexQuote[]> {
   const [ibovespa, ifix, dolar] = await Promise.all([
     fetchIndexQuote('ibovespa', 'Ibovespa', '^BVSP'),
-    fetchIndexQuote('ifix', 'IFIX', 'IFIX'),
+    // IFIX: sem API oficial gratuita conhecida; tenta variantes brapi e
+    // mantém "indisponível" honesto se nenhuma responder.
     (async (): Promise<MarketIndexQuote> => {
-      const key = 'index:USD-BRL';
-      const cached = getCached<MarketIndexQuote>(key);
-      if (cached) return cached.data;
-      const data = await brapiFetch('/v2/currency?currency=USD-BRL');
-      const { value, changePercent } = parseCurrencyQuote(data);
-      const result: MarketIndexQuote = {
-        id: 'dolar',
-        label: 'Dólar (USD/BRL)',
-        value,
-        changePercent,
-        updatedAt: value != null ? new Date().toISOString() : null,
+      for (const ticker of ['IFIX', '^IFIX', 'IFIX.SA']) {
+        const r = await fetchIndexQuote('ifix', 'IFIX', ticker);
+        if (r.value != null) return r;
+      }
+      return {
+        id: 'ifix',
+        label: 'IFIX',
+        value: null,
+        changePercent: null,
+        updatedAt: null,
         unavailableReason:
-          value == null ? 'Indisponível na fonte no momento (brapi/plano gratuito).' : null,
+          'Indisponível na fonte gratuita no momento (sem API oficial gratuita do IFIX).',
       };
-      if (value != null) setCached(key, result, QUOTES_TTL_MS);
-      return result;
     })(),
+    fetchDolarPtax(),
   ]);
   return [ibovespa, ifix, dolar];
 }

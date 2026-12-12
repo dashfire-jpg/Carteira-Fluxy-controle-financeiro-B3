@@ -55,6 +55,81 @@ export const B3_OFFICIAL_LINKS = [
   },
 ] as const;
 
+
+// ---------------------------------------------------------------------------
+// Setor/segmento curado por ticker (fallback local conhecido)
+// A brapi gratuita raramente entrega summaryProfile p/ FIIs e parte das
+// ações (22/23 sem setor na carteira real). Mapa curado dos tickers
+// conhecidos (ações = setor, FII/FIAGRO = segmento) preenche sem inventar:
+// ticker fora do mapa e sem setor da fonte continua "sem dado".
+// ---------------------------------------------------------------------------
+
+export const CURATED_SECTOR: Record<string, string> = {
+  // Ações / units
+  PETR4: 'Petróleo e gás', PETR3: 'Petróleo e gás', RAIZ55: 'Açúcar, álcool e energia',
+  VALE3: 'Mineração', GGBR4: 'Siderurgia', USIM5: 'Siderurgia', CSNA3: 'Siderurgia',
+  ITUB4: 'Bancos', ITUB3: 'Bancos', BBAS3: 'Bancos', BBDC4: 'Bancos', SANB11: 'Bancos',
+  BPAC11: 'Bancos', BBSE3: 'Seguros', CXSE3: 'Seguros', PSSA3: 'Seguros',
+  B3SA3: 'Bolsa e serviços financeiros',
+  CPLE3: 'Energia elétrica', CPLE6: 'Energia elétrica', TAEE11: 'Transmissão de energia',
+  ELET3: 'Energia elétrica', ELET6: 'Energia elétrica', EGIE3: 'Energia elétrica',
+  KLBN11: 'Papel e celulose', KLBN3: 'Papel e celulose', KLBN4: 'Papel e celulose',
+  SUZB3: 'Papel e celulose', ALOS3: 'Shoppings', IGTI11: 'Shoppings',
+  ABEV3: 'Bebidas', WEGE3: 'Bens industriais', RENT3: 'Locação de veículos',
+  MGLU3: 'Varejo', LREN3: 'Varejo', VIVT3: 'Telecomunicações', TIMS3: 'Telecomunicações',
+  SBSP3: 'Saneamento', SAPR11: 'Saneamento', RADL3: 'Saúde (farmácias)',
+  HAPV3: 'Saúde', RDOR3: 'Saúde', PRIO3: 'Petróleo e gás', RECV3: 'Petróleo e gás',
+  // FIIs / FIAGROs (segmento)
+  MXRF11: 'FII de papel (recebíveis)', VGIR11: 'FII de papel (recebíveis)',
+  KNCR11: 'FII de papel (recebíveis)', IRDM11: 'FII de papel (recebíveis)',
+  CPTS11: 'FII de papel (recebíveis)', MCCI11: 'FII de papel (recebíveis)',
+  HGLG11: 'FII logístico (galpões)', GARE11: 'FII híbrido', VINO11: 'FII de lajes corporativas',
+  KNRI11: 'FII híbrido', XPLG11: 'FII logístico (galpões)', BTLG11: 'FII logístico (galpões)',
+  VISC11: 'FII de shoppings', XPML11: 'FII de shoppings', HGRU11: 'FII híbrido',
+  XPSF11: 'FII fundo de fundos', SNEL11: 'FII de energias limpas',
+  DCRA11: 'FIAGRO', FTCA11: 'FIAGRO', RURA11: 'FIAGRO', RZAG11: 'FIAGRO',
+};
+
+/** Setor exibido: mapa curado (PT, consistente) vence; senão o da fonte. */
+export function sectorFor(symbol: string, sourceSector?: string | null): string | null {
+  const curated = CURATED_SECTOR[(symbol || '').toUpperCase().trim()];
+  if (curated) return curated;
+  const src = typeof sourceSector === 'string' ? sourceSector.trim() : '';
+  return src || null;
+}
+
+export interface IndicatorSet {
+  pl?: number | null;
+  pvp?: number | null;
+  dy?: number | null;
+  roe?: number | null;
+}
+
+/**
+ * Fonte única de indicadores (comparador × Carteira): mescla campo a
+ * campo — valor ao vivo quando existe, senão o salvo na carteira.
+ * Antes o objeto ao vivo (com campos null) escondia o salvo via `??`
+ * e o comparador mostrava "sem dado" p/ PETR4 com indicador na Carteira.
+ */
+export function mergeIndicators(
+  live?: IndicatorSet | null,
+  saved?: IndicatorSet | null,
+): IndicatorSet | null {
+  const pick = (a?: number | null, b?: number | null): number | null =>
+    typeof a === 'number' && Number.isFinite(a)
+      ? a
+      : typeof b === 'number' && Number.isFinite(b)
+        ? b
+        : null;
+  const merged = {
+    pl: pick(live?.pl, saved?.pl),
+    pvp: pick(live?.pvp, saved?.pvp),
+    dy: pick(live?.dy, saved?.dy),
+    roe: pick(live?.roe, saved?.roe),
+  };
+  return Object.values(merged).some((v) => v != null) ? merged : null;
+}
+
 // ---------------------------------------------------------------------------
 // Watchlist (favoritos persistidos no perfil)
 // ---------------------------------------------------------------------------
@@ -155,6 +230,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   FIAGRO: 'FIAGROs',
   ETF: 'ETFs',
   BDR: 'BDRs',
+  DIREITO: 'Direitos de subscrição',
   A_CLASSIFICAR: 'A classificar',
 };
 
@@ -177,13 +253,13 @@ export function portfolioDistribution(assets: Asset[]): {
   );
   const bySector = slicesFrom(
     valued.map(({ asset, value }) => ({
-      label: asset.sector?.trim() ? asset.sector.trim() : 'Sem dado de setor',
+      label: sectorFor(asset.symbol, asset.sector) ?? 'Sem dado de setor',
       value,
     })),
   );
   const total = valued.reduce((acc, x) => acc + x.value, 0);
   const withSector = valued
-    .filter(({ asset }) => asset.sector?.trim())
+    .filter(({ asset }) => sectorFor(asset.symbol, asset.sector))
     .reduce((acc, x) => acc + x.value, 0);
   return {
     byCategory,
@@ -328,7 +404,7 @@ export function buildCompareColumns(
       pvp: q?.indicators?.pvp ?? null,
       dy: q?.indicators?.dy ?? null,
       roe: q?.indicators?.roe ?? null,
-      sector: q?.sector ?? null,
+      sector: sectorFor(symbol, q?.sector),
       dividends12mPerShare:
         paid12m.length > 0
           ? paid12m.reduce((acc, d) => acc + (d.amountPerShare || 0), 0)

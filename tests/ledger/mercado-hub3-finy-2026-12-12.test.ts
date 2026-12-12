@@ -99,9 +99,10 @@ describe('distribuição', () => {
       ['Ações', 80],
       ['FIIs', 20],
     ]);
-    expect(d.bySector[0].label).toBe('Energia');
-    expect(d.bySector[1].label).toBe('Sem dado de setor');
-    expect(d.sectorCoveragePct).toBe(80);
+    // Mapa curado local preenche setor/segmento (PETR4/MXRF11).
+    expect(d.bySector[0].label).toBe('Petróleo e gás');
+    expect(d.bySector[1].label).toBe('FII de papel (recebíveis)');
+    expect(d.sectorCoveragePct).toBe(100);
   });
 });
 
