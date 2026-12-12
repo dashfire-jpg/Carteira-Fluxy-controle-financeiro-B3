@@ -111,21 +111,49 @@ export interface IndicatorSet {
  * Antes o objeto ao vivo (com campos null) escondia o salvo via `??`
  * e o comparador mostrava "sem dado" p/ PETR4 com indicador na Carteira.
  */
+/**
+ * Normaliza indicadores de qualquer origem p/ {pl,pvp,dy,roe}:
+ * aceita aliases da fonte/salvos antigos (priceEarnings, priceToBook,
+ * dividendYield, returnOnEquity) e número como string ("3,65").
+ * ROE/DY vindos como fração (0,2782) nos aliases crus viram % —
+ * só nos aliases: pl/pvp/dy/roe canônicos já são % no Fluxy.
+ */
+export function normalizeIndicators(raw: unknown): IndicatorSet {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const num = (v: unknown): number | null => {
+    const s = typeof v === 'string' ? v.trim() : '';
+    const n =
+      typeof v === 'string'
+        ? Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s)
+        : v;
+    return typeof n === 'number' && Number.isFinite(n) ? n : null;
+  };
+  const pct = (canonical: unknown, alias: unknown): number | null => {
+    const c = num(canonical);
+    if (c != null) return c;
+    const a = num(alias);
+    return a == null ? null : Math.abs(a) <= 1 ? a * 100 : a;
+  };
+  return {
+    pl: num(r.pl) ?? num(r.priceEarnings) ?? num(r.pe),
+    pvp: num(r.pvp) ?? num(r.priceToBook) ?? num(r.pb),
+    dy: pct(r.dy, r.dividendYield ?? r.yield),
+    roe: pct(r.roe, r.returnOnEquity),
+  };
+}
+
 export function mergeIndicators(
-  live?: IndicatorSet | null,
-  saved?: IndicatorSet | null,
+  live?: IndicatorSet | Record<string, unknown> | null,
+  saved?: IndicatorSet | Record<string, unknown> | null,
 ): IndicatorSet | null {
-  const pick = (a?: number | null, b?: number | null): number | null =>
-    typeof a === 'number' && Number.isFinite(a)
-      ? a
-      : typeof b === 'number' && Number.isFinite(b)
-        ? b
-        : null;
+  const a = normalizeIndicators(live);
+  const b = normalizeIndicators(saved);
+  const pick = (x?: number | null, y?: number | null): number | null => x ?? y ?? null;
   const merged = {
-    pl: pick(live?.pl, saved?.pl),
-    pvp: pick(live?.pvp, saved?.pvp),
-    dy: pick(live?.dy, saved?.dy),
-    roe: pick(live?.roe, saved?.roe),
+    pl: pick(a.pl, b.pl),
+    pvp: pick(a.pvp, b.pvp),
+    dy: pick(a.dy, b.dy),
+    roe: pick(a.roe, b.roe),
   };
   return Object.values(merged).some((v) => v != null) ? merged : null;
 }
