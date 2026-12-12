@@ -18,6 +18,7 @@ import { db, auth } from '../firebase';
 import { Asset, Transaction, Dividend, UserProfile, Report } from '../types';
 import { geminiService } from './geminiService';
 import { safe, validateAsset, sanitizeAssetData, ensureNumber, safeISODate } from '../lib/utils';
+import { sectorFor } from '../lib/market';
 import {
   buildIncomeEvents,
   computePositions,
@@ -637,12 +638,28 @@ export const portfolioService = {
         const indicatorUpdate = indicators.find(p => p.symbol === assetData.symbol);
         
         if (indicatorUpdate) {
+          // Fonte única: sync degradada (campos null) não apaga o
+          // indicador bom já salvo — mescla campo a campo.
+          const mergedIndicators = {
+            ...(assetData.indicators ?? {}),
+            ...Object.fromEntries(
+              Object.entries(indicatorUpdate.indicators ?? {}).filter(
+                ([, v]) => v != null,
+              ),
+            ),
+          };
           await updateDoc(doc(db, assetsPath, assetDoc.id), {
-            indicators: indicatorUpdate.indicators,
+            indicators: mergedIndicators,
             checklist: indicatorUpdate.checklist || null,
             // Tela Mercado: só grava quando a fonte entregou (não apaga
             // setor conhecido com null de uma sync degradada).
-            ...(indicatorUpdate.sector ? { sector: indicatorUpdate.sector } : {}),
+            ...(() => {
+              const sector = sectorFor(
+                assetData.symbol,
+                indicatorUpdate.sector ?? assetData.sector,
+              );
+              return sector ? { sector } : {};
+            })(),
             ...(indicatorUpdate.industry ? { industry: indicatorUpdate.industry } : {}),
             ...(typeof indicatorUpdate.changePercent === 'number'
               ? { dayChangePercent: indicatorUpdate.changePercent }
