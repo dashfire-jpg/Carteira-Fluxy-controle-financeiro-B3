@@ -242,6 +242,7 @@ export const portfolioService = {
         | 'medicaoConsentimento'
         | 'ativacao'
         | 'resumosMensais'
+        | 'watchlist'
       >
     >,
   ) {
@@ -614,7 +615,18 @@ export const portfolioService = {
     }
   },
 
-  async updateAssetIndicators(uid: string, indicators: { symbol: string, indicators: any, checklist?: any }[]) {
+  async updateAssetIndicators(
+    uid: string,
+    indicators: {
+      symbol: string;
+      indicators: any;
+      checklist?: any;
+      sector?: string | null;
+      industry?: string | null;
+      changePercent?: number | null;
+      volume?: number | null;
+    }[],
+  ) {
     const assetsPath = `users/${uid}/assets`;
     try {
       const q = query(collection(db, assetsPath));
@@ -627,7 +639,17 @@ export const portfolioService = {
         if (indicatorUpdate) {
           await updateDoc(doc(db, assetsPath, assetDoc.id), {
             indicators: indicatorUpdate.indicators,
-            checklist: indicatorUpdate.checklist || null
+            checklist: indicatorUpdate.checklist || null,
+            // Tela Mercado: só grava quando a fonte entregou (não apaga
+            // setor conhecido com null de uma sync degradada).
+            ...(indicatorUpdate.sector ? { sector: indicatorUpdate.sector } : {}),
+            ...(indicatorUpdate.industry ? { industry: indicatorUpdate.industry } : {}),
+            ...(typeof indicatorUpdate.changePercent === 'number'
+              ? { dayChangePercent: indicatorUpdate.changePercent }
+              : {}),
+            ...(typeof indicatorUpdate.volume === 'number'
+              ? { dayVolume: indicatorUpdate.volume }
+              : {}),
           });
         }
       }
