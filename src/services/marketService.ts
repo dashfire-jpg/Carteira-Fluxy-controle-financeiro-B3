@@ -38,6 +38,10 @@ interface QuoteResponse {
   symbol: string;
   price: number | null;
   longName?: string;
+  changePercent?: number | null;
+  volume?: number | null;
+  sector?: string | null;
+  industry?: string | null;
   /** Carimbo do servidor: quando a cotação foi buscada na brapi (ISO). */
   updatedAt?: string | null;
   /** true = cache vencido servido por degradação de cota/falha da fonte. */
@@ -154,13 +158,55 @@ export const marketService = {
   /** P/L, P/VP, DY, ROE, preço-teto e checklist de qualidade (brapi.dev). */
   async fetchAssetIndicators(
     assets: Asset[],
-  ): Promise<{ symbol: string; indicators: QuoteResponse["indicators"]; checklist: QuoteResponse["checklist"] }[]> {
+  ): Promise<
+    {
+      symbol: string;
+      indicators: QuoteResponse["indicators"];
+      checklist: QuoteResponse["checklist"];
+      sector?: string | null;
+      industry?: string | null;
+      changePercent?: number | null;
+      volume?: number | null;
+    }[]
+  > {
     const quotes = await fetchQuotes(assets);
     return quotes.map((q) => ({
       symbol: q.symbol,
       indicators: q.indicators,
       checklist: q.checklist,
+      sector: q.sector ?? null,
+      industry: q.industry ?? null,
+      changePercent: q.changePercent ?? null,
+      volume: q.volume ?? null,
     }));
+  },
+
+  /** Cotações completas por ticker (tela Mercado: carteira + watchlist). */
+  async fetchQuotesForSymbols(symbols: string[]): Promise<QuoteResponse[]> {
+    const clean = [...new Set(symbols.map((s) => s.trim().toUpperCase()).filter(Boolean))];
+    if (clean.length === 0) return [];
+    return fetchQuotes(clean.map((symbol) => ({ symbol }) as Asset));
+  },
+
+  /** Ibovespa/IFIX/dólar (item indisponível volta value null + motivo). */
+  async fetchIndices(): Promise<
+    {
+      id: "ibovespa" | "ifix" | "dolar";
+      label: string;
+      value: number | null;
+      changePercent: number | null;
+      updatedAt: string | null;
+      unavailableReason: string | null;
+    }[]
+  > {
+    try {
+      const res = await fetch(`/api/market/indices`, { headers: await authHeaders() });
+      if (!res.ok) return [];
+      return await res.json();
+    } catch (error) {
+      console.error("Erro ao buscar índices:", error);
+      return [];
+    }
   },
 
   /**

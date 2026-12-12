@@ -48,6 +48,9 @@ export interface UserProfile {
   medicaoConsentimento?: boolean;
   ativacao?: ActivationState;
   resumosMensais?: MonthlySummaryCache;
+  // Tela Mercado — favoritos/watchlist (tickers acompanhados sem posição).
+  // Mesmo doc do perfil, sem mudança de regras.
+  watchlist?: string[];
 }
 
 export interface Asset {
@@ -82,6 +85,12 @@ export interface Asset {
     vacancy?: number | null;
   };
   targetPrice?: number;
+  // Tela Mercado — setor/indústria e variação/volume do dia vindos da
+  // fonte (brapi summaryProfile/quote); ausente = sem dado, nunca chute.
+  sector?: string | null;
+  industry?: string | null;
+  dayChangePercent?: number | null;
+  dayVolume?: number | null;
   profitGoal?: number;
   checklist?: {
     // null = "não se aplica" ou "não avaliado". Sem campo de governança:
