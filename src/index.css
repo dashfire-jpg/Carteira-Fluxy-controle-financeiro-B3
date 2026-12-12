@@ -9,7 +9,7 @@
 
 @layer base {
   body {
-    @apply bg-zinc-950 text-zinc-100 antialiased;
+    @apply antialiased; background:#0a101d; color:#e8edf5;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
@@ -36,4 +36,27 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* Layout estilo HUB3 2026-12-12: limpo, cards sólidos, hierarquia clara.
+   Overrides das utilidades escuras antigas p/ tema consistente sem
+   reescrever cada tela. Identidade Fluxy verde mantida. */
+@layer base {
+  body { background:#0a101d; }
+  .bg-zinc-950, .bg-zinc-950\/50, .bg-zinc-950\/40, .bg-zinc-950\/70, .bg-zinc-950\/95 { background-color:#0a101d !important; }
+  .bg-zinc-900\/40, .bg-zinc-900\/20, .bg-zinc-900\/50, .bg-zinc-900\/90, .bg-zinc-900 { background-color:#121b2c !important; }
+  .bg-zinc-800\/50, .bg-zinc-800 { background-color:#1a2639 !important; }
+  .bg-white\/5 { background-color:rgba(255,255,255,.04) !important; }
+  .border-white\/5, .border-white\/10, .border-zinc-800\/50, .border-zinc-800, .border-zinc-700\/50 { border-color:rgba(148,176,220,.14) !important; }
+  .text-zinc-500 { color:#93a4bc !important; }
+  .text-zinc-400 { color:#aebdd2 !important; }
+  .text-zinc-600 { color:#7d8ea8 !important; }
+  .font-black { font-weight:700 !important; }
+  [class*="tracking-"] { letter-spacing:.02em !important; }
+  .uppercase { letter-spacing:.06em; }
+  .rounded-\[2rem\], .rounded-\[2\.5rem\], .rounded-\[3rem\], .rounded-\[4rem\], .rounded-3xl { border-radius:1rem !important; }
+  .shadow-2xl { box-shadow:0 6px 24px rgba(0,0,0,.28) !important; }
+  .backdrop-blur-3xl, .backdrop-blur-2xl, .backdrop-blur-xl { backdrop-filter:none !important; }
+  table th { color:#93a4bc; font-weight:600; }
+  table td, table th { padding-top:.65rem; padding-bottom:.65rem; }
 }
