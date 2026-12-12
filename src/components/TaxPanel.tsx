@@ -98,7 +98,7 @@ export const TaxPanel: React.FC<TaxPanelProps> = ({ assets, transactions, divide
 
   // Relatório anual
   const currentYear = Number(today.slice(0, 4));
-  const [reportYear, setReportYear] = useState(currentYear - 1);
+  const [reportYear, setReportYear] = useState(currentYear);
   const report = useMemo(
     () => annualReport(transactions, dividends, reportYear),
     [transactions, dividends, reportYear],
