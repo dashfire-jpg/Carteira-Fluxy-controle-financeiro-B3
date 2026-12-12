@@ -868,7 +868,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
             whileHover={{ y: -8, transition: { duration: 0.2 } }}
-            className="group relative"
+            className={`group relative ${i === 0 ? 'xs:col-span-2 sm:col-span-1' : ''}`}
           >
             <div className="absolute -inset-2 bg-gradient-to-b from-white/10 to-transparent rounded-[2rem] md:rounded-[2.5rem] blur-2xl opacity-0 group-hover:opacity-100 transition duration-500" />
             <div className="relative bg-zinc-900/40 backdrop-blur-2xl border border-white/10 p-5 md:p-8 rounded-2xl md:rounded-[2.5rem] h-full shadow-2xl overflow-hidden flex flex-col justify-between">
@@ -888,7 +888,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
               
               <div className="space-y-1 md:space-y-2 relative z-10">
                 <p className="text-[9px] md:text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] md:tracking-[0.3em]">{card.label}</p>
-                <h3 className="text-lg md:text-xl font-black text-white tracking-tighter leading-none">
+                <h3 className={`${i === 0 ? 'text-3xl xs:text-2xl' : 'text-lg'} md:text-xl font-black text-white tracking-tighter leading-none`}>
                   {card.display ??
                     (card.isPercentage ? formatPct2(card.value) : formatBRL(card.value))}
                 </h3>
@@ -900,6 +900,13 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
           </motion.div>
         ))}
       </div>
+
+      <p className="text-[11px] font-bold text-zinc-500">
+        Fonte: livro-razão do Fluxy + cotações da última sincronização · Conferência:{' '}
+        {profile?.conferencia
+          ? 'posição oficial importada — veja a conferência na Carteira'
+          : 'não verificada — importe a posição oficial da B3 para conferir'}
+      </p>
 
       {/* Rentabilidade XIRR × CDI/IPCA + evolução (snapshot diário) */}
       <Performance

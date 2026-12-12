@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, Calculator, Copy, Check, Gauge, Info } from 'lucide-react';
+import { AlertTriangle, Calculator, Copy, Check, FileDown, Gauge, Info } from 'lucide-react';
 import { Asset, Dividend, Transaction } from '../types';
 import {
   EXEMPTION_LIMIT,
@@ -12,6 +12,8 @@ import {
   todayInSaoPaulo,
   type AssetTypeMap,
 } from '../lib/ledger';
+import { downloadPdf } from '../lib/pdf';
+import { taxReport } from '../lib/reports';
 
 /**
  * IR camada 1 (Onda A, rodada 5): isentômetro + "e se eu vender?" +
@@ -396,6 +398,17 @@ export const TaxPanel: React.FC<TaxPanelProps> = ({ assets, transactions, divide
                 </option>
               ))}
             </select>
+            <button
+              onClick={() =>
+                downloadPdf(
+                  taxReport(assets, transactions, dividends, reportYear),
+                  `fluxy-ir-${reportYear}.pdf`,
+                )
+              }
+              className="flex items-center gap-2 bg-white/10 text-white font-black px-4 py-2 rounded-xl text-[10px] uppercase tracking-widest hover:bg-white/20 transition-all"
+            >
+              <FileDown size={14} /> PDF completo
+            </button>
             <button
               onClick={copyReport}
               className="flex items-center gap-2 bg-emerald-500 text-black font-black px-4 py-2 rounded-xl text-[10px] uppercase tracking-widest hover:bg-emerald-400 transition-all"
