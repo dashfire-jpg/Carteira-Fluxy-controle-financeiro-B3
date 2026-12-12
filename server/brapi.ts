@@ -728,6 +728,31 @@ export async function fetchQuoteBundlesInBatches(
 // nunca número inventado.
 // ---------------------------------------------------------------------------
 
+/**
+ * Data do último fechamento da cotação (regularMarketTime da brapi:
+ * ISO ou epoch s/ms) em America/Sao_Paulo, YYYY-MM-DD. Sábado/domingo
+ * mostra sexta (último pregão), nunca "hoje" — antes updatedAt era o
+ * relógio do servidor e o índice parecia de sábado.
+ */
+export function quoteCloseDate(quote: any): string | null {
+  const raw = quote?.regularMarketTime ?? quote?.updatedAt ?? null;
+  let ms: number | null = null;
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) {
+    ms = raw < 1e12 ? raw * 1000 : raw;
+  } else if (typeof raw === 'string' && raw.trim()) {
+    const t = Date.parse(raw);
+    ms = Number.isFinite(t) ? t : null;
+  }
+  if (ms == null) return null;
+  // en-CA = YYYY-MM-DD; fuso SP p/ fechamento noturno não virar amanhã.
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(ms));
+}
+
 async function fetchIndexQuote(
   id: MarketIndexQuote['id'],
   label: string,
@@ -744,7 +769,8 @@ async function fetchIndexQuote(
     label,
     value,
     changePercent: value != null ? parseQuoteExtras(quote).changePercent : null,
-    updatedAt: value != null ? new Date().toISOString() : null,
+    // Último fechamento da fonte; sem horário na fonte = null honesto.
+    updatedAt: value != null ? quoteCloseDate(quote) : null,
     unavailableReason:
       value == null ? 'Indisponível na fonte no momento (brapi/plano gratuito).' : null,
   };

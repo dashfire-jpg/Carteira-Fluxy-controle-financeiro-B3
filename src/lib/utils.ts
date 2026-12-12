@@ -84,6 +84,19 @@ export function formatBRL(value: number): string {
   return brlFormatter.format(Number.isFinite(value) ? value : 0);
 }
 
+const brl4Formatter = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
+
+/** R$ 5,7407 — câmbio PTAX do BCB é cotado com 4 casas; 2 casas
+ * arredondava e escondia a variação do dia. */
+export function formatBRL4(value: number): string {
+  return brl4Formatter.format(Number.isFinite(value) ? value : 0);
+}
+
 /** 90,80% — 2 casas, vírgula decimal. */
 export function formatPct2(value: number): string {
   const n = Number.isFinite(value) ? value : 0;

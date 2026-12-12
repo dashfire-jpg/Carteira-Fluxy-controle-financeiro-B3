@@ -14,7 +14,7 @@ import type { Asset, Dividend } from '../types';
 import { auth } from '../firebase';
 import { marketService } from '../services/marketService';
 import { portfolioService } from '../services/portfolioService';
-import { formatBRL, formatDateOnly, formatNumber2, formatPct2 } from '../lib/utils';
+import { formatBRL, formatBRL4, formatDateOnly, formatNumber2, formatPct2 } from '../lib/utils';
 import {
   B3_OFFICIAL_LINKS,
   MAX_COMPARE,
@@ -286,7 +286,7 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
               {idx.value != null ? (
                 <>
                   <p className="text-xl font-black text-white mt-1">
-                    {idx.id === 'dolar' ? formatBRL(idx.value) : formatNumber2(idx.value)}
+                    {idx.id === 'dolar' ? formatBRL4(idx.value) : formatNumber2(idx.value)}
                   </p>
                   <p
                     className={
@@ -299,7 +299,7 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
                   </p>
                   {idx.updatedAt && (
                     <p className="text-[10px] text-zinc-500 mt-1">
-                      {idx.id === 'dolar' ? 'PTAX venda · ' : ''}
+                      {idx.id === 'dolar' ? 'PTAX venda · último fechamento ' : 'Último fechamento '}
                       {formatDateOnly(idx.updatedAt)}
                     </p>
                   )}
