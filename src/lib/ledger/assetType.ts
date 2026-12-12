@@ -65,6 +65,7 @@ export function inferAssetType(
   if (hint) return hint;
   const c = classifyAssetType(symbol, productName);
   if (c === 'FII' || c === 'FIAGRO') return 'FII';
+  if (c === 'DIREITO') return 'STOCK';
   if (c === 'A_CLASSIFICAR') {
     // Armazenamento só tem STOCK/FII: sufixo 11 sem nome mantém a
     // heurística FII na carteira, mas classifyAssetType expõe
@@ -94,6 +95,7 @@ export const KNOWN_ETFS = new Set([
 
 export type AssetClassification =
   | 'ACAO'
+  | 'DIREITO'
   | 'FII'
   | 'FIAGRO'
   | 'ETF'
@@ -132,6 +134,12 @@ export function classifyAssetType(
   // 2) Sufixos inequívocos (antes do nome: BBAS3/B3SA3 nunca são FII).
   if (new RegExp(`^${TICKER_ROOT}3[2-5]$`).test(sym)) return 'BDR';
   if (new RegExp(`^${TICKER_ROOT}[3-8]$`).test(sym)) return 'ACAO';
+  // Direitos/recibos de subscrição: 1/2 (ON/PN), 9/10 (recibo),
+  // 12–16 (direitos FII/emissões, ex. RAIZ1/14/16, KNRI12).
+  if (new RegExp(`^${TICKER_ROOT}(?:1|2|9|10|1[2-6])$`).test(sym)) return 'DIREITO';
+  // PNA/PNB (sufixo 55/56, ex. RAIZ55 = PNA da Raízen — ação, não
+  // direito; os direitos dela são RAIZ1/14/16).
+  if (new RegExp(`^${TICKER_ROOT}5[5-6]$`).test(sym)) return 'ACAO';
 
   // 1+3) Nome explícito decide o sufixo 11.
   if (name) {
