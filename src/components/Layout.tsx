@@ -186,14 +186,14 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
           <div className="space-y-6 mb-12">
             <div className="flex items-center justify-center gap-4 mb-2">
               <div className="h-px w-8 bg-emerald-500/50" />
-              <span className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.5em]">Financial Intelligence</span>
+              <span className="text-[10px] font-black text-emerald-500 uppercase tracking-[0.5em]">Carteira B3</span>
               <div className="h-px w-8 bg-emerald-500/50" />
             </div>
             <h1 className="text-4xl md:text-6xl font-black text-white tracking-tighter leading-none">
               FLUXY<span className="text-emerald-500">.</span>
             </h1>
             <p className="text-zinc-400 text-lg font-medium leading-relaxed max-w-md mx-auto">
-              Seu hub financeiro inteligente: investimentos e controle pessoal com o poder da IA.
+              Sua carteira da B3 em um só lugar: posição, proventos e imposto de renda.
             </p>
           </div>
 
@@ -203,7 +203,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
           >
             <div className="absolute inset-0 bg-gradient-to-r from-transparent via-black/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
             <img src="https://www.google.com/favicon.ico" className="w-6 h-6 group-hover:rotate-12 transition-transform" alt="Google" />
-            <span>Acessar Terminal</span>
+            <span>Entrar com Google</span>
           </button>
 
           <div className="mt-12 flex items-center justify-center gap-8 opacity-40">
@@ -243,18 +243,18 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
   }
 
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+    { id: 'dashboard', label: 'Início', icon: LayoutDashboard },
     { id: 'portfolio', label: 'Carteira', icon: Briefcase },
     { id: 'mercado', label: 'Mercado', icon: TrendingUp },
     { id: 'transactions', label: 'Histórico', icon: ArrowLeftRight },
-    { id: 'importar', label: 'Importar/Exportar', icon: ArrowUpDown },
-    { id: 'dividends', label: 'Dividendos', icon: CircleDollarSign },
-    { id: 'metas', label: 'Metas e aporte', icon: Target },
-    { id: 'impostos', label: 'IR estimado', icon: Gauge },
-    { id: 'relatorios', label: 'Relatórios PDF', icon: FileDown },
+    { id: 'importar', label: 'Importar B3', icon: ArrowUpDown },
+    { id: 'dividends', label: 'Proventos', icon: CircleDollarSign },
+    { id: 'metas', label: 'Metas', icon: Target },
+    { id: 'impostos', label: 'Imposto de renda', icon: Gauge },
+    { id: 'relatorios', label: 'Relatórios', icon: FileDown },
     { id: 'blockchain', label: 'Blockchain', icon: ShieldCheck },
-    { id: 'support', label: 'Apoiar', icon: Heart },
-    { id: 'legal', label: 'Termos e privacidade', icon: FileText },
+    { id: 'support', label: 'Apoiar o Fluxy', icon: Heart },
+    { id: 'legal', label: 'Termos', icon: FileText },
   ];
 
   if (isAdmin) {
@@ -270,23 +270,23 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
       </div>
 
       {/* Sidebar Desktop */}
-      <aside className="hidden md:flex flex-col w-64 md:w-72 bg-zinc-900/20 backdrop-blur-3xl border-r border-white/5 p-6 md:p-8 relative z-10 shadow-2xl">
-        <div className="flex items-center gap-5 mb-12 px-2 group cursor-pointer" onClick={() => setActiveTab('dashboard')}>
+      <aside className="hidden md:flex flex-col w-60 bg-[#0d1524] border-r border-white/5 p-4 relative z-10 shadow-2xl">
+        <div className="flex items-center gap-3 mb-8 px-2 group cursor-pointer" onClick={() => setActiveTab('dashboard')}>
           <div className="p-3 bg-emerald-500/10 rounded-2xl border border-white/10 shadow-2xl group-hover:scale-110 transition-transform duration-500">
             <TrendingUp className="text-emerald-500 w-7 h-7" />
           </div>
           <div className="flex flex-col">
             <span className="text-2xl font-black tracking-tighter text-white leading-none">FLUXY<span className="text-emerald-500">.</span></span>
-            <span className="text-[8px] font-black text-zinc-500 uppercase tracking-[0.4em] mt-1">Intelligence</span>
+            <span className="text-[8px] font-black text-zinc-500 uppercase tracking-[0.4em] mt-1">Carteira B3</span>
           </div>
         </div>
         
-        <nav className="flex-1 space-y-3">
+        <nav className="flex-1 space-y-1 overflow-y-auto">
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
-              className={`w-full flex items-center gap-4 px-5 py-4 rounded-2xl transition-all relative group overflow-hidden ${
+              className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all relative group overflow-hidden ${
                 activeTab === item.id 
                 ? 'bg-emerald-500/10 text-emerald-500 border border-white/10 shadow-2xl' 
                 : 'text-zinc-500 hover:text-zinc-200 hover:bg-white/5'
@@ -299,7 +299,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
                 />
               )}
               <item.icon size={20} className={activeTab === item.id ? 'text-emerald-500' : 'text-zinc-500 group-hover:text-zinc-300 transition-colors'} />
-              <span className="font-black text-[11px] uppercase tracking-[0.18em] relative z-10">{item.label}</span>
+              <span className="text-sm font-semibold relative z-10">{item.label}</span>
             </button>
           ))}
         </nav>
@@ -339,7 +339,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
       </aside>
 
       {/* Mobile Header */}
-      <header className="md:hidden flex items-center justify-between p-8 bg-zinc-950/50 backdrop-blur-2xl border-b border-white/5 relative z-20">
+      <header className="md:hidden flex items-center justify-between px-4 py-3 bg-[#0d1524] border-b border-white/5 relative z-20">
         <div className="flex items-center gap-4">
           <div className="p-2 bg-emerald-500/10 rounded-xl border border-white/10">
             <TrendingUp className="text-emerald-500 w-6 h-6" />
@@ -411,8 +411,21 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
         )}
       </AnimatePresence>
 
+
+      {/* Bottom nav mobile (estilo HUB3): 4 destinos + Mais */}
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0d1524]/95 backdrop-blur border-t border-white/10 grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+        {navItems.slice(0,4).map((item)=>(
+          <button key={item.id} onClick={()=>setActiveTab(item.id)} className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${activeTab===item.id?'text-emerald-400':'text-zinc-500'}`}>
+            <item.icon size={22}/><span>{item.label}</span>
+          </button>
+        ))}
+        <button onClick={()=>setIsMenuOpen(true)} className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${!navItems.slice(0,4).some(i=>i.id===activeTab)?'text-emerald-400':'text-zinc-500'}`}>
+          <Menu size={22}/><span>Mais</span>
+        </button>
+      </nav>
+
       {/* Main Content */}
-      <main className="flex-1 min-w-0 overflow-y-auto p-4 md:p-8"><div className="max-w-[1400px] mx-auto w-full">
+      <main className="flex-1 min-w-0 overflow-y-auto p-4 pb-24 md:p-8 md:pb-8"><div className="max-w-[1400px] mx-auto w-full">
         {children}
         </div>
       </main>

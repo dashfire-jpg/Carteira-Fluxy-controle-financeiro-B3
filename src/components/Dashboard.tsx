@@ -465,10 +465,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
               <TrendingUp size={32} className="text-black" />
             </div>
             <div>
-              <h1 className="text-3xl md:text-5xl font-black text-white tracking-tighter leading-none mb-2">
-                COMMAND <span className="text-emerald-500">CENTER</span>
+              <h1 className="text-2xl md:text-4xl font-bold text-white tracking-tighter leading-none mb-2">
+                Sua <span className="text-emerald-500">carteira</span>
               </h1>
-              <p className="text-zinc-500 font-bold text-lg uppercase tracking-[0.2em] opacity-80">Inteligência Financeira Ativa</p>
+              <p className="text-zinc-500 font-bold text-lg uppercase tracking-[0.2em] opacity-80">Posição, proventos e evolução</p>
             </div>
           </div>
         </div>
@@ -801,7 +801,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
 
                 <div className="space-y-3">
                   <h2 className="text-4xl font-black text-white tracking-tighter leading-none">
-                    BEM-VINDO AO <span className="text-emerald-500">COMMAND CENTER</span>
+                    BEM-VINDO AO <span className="text-emerald-500">FLUXY</span>
                   </h2>
                   <p className="text-zinc-400 font-medium text-lg">Sua jornada para a liberdade financeira começa aqui.</p>
                 </div>
