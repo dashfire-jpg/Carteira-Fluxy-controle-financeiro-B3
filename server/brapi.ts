@@ -91,6 +91,65 @@ export interface QuoteBundle {
   updatedAt: string | null;
   /** true quando servido de cache vencido (degradação por cota). */
   stale: boolean;
+  // Tela Mercado: variação/volume do dia e setor/indústria da fonte.
+  // null = fonte não entregou (nunca inventado).
+  changePercent?: number | null;
+  volume?: number | null;
+  sector?: string | null;
+  industry?: string | null;
+}
+
+/** Extras da tela Mercado a partir da cotação crua da brapi. */
+export function parseQuoteExtras(quote: any): {
+  changePercent: number | null;
+  volume: number | null;
+  sector: string | null;
+  industry: string | null;
+} {
+  const num = (v: unknown): number | null =>
+    typeof v === 'number' && Number.isFinite(v) ? v : null;
+  const str = (v: unknown): string | null =>
+    typeof v === 'string' && v.trim() ? v.trim() : null;
+  const price = pickQuotePrice(quote);
+  const prevClose = num(quote?.regularMarketPreviousClose);
+  let changePercent = num(quote?.regularMarketChangePercent);
+  if (changePercent == null && price != null && prevClose != null && prevClose > 0) {
+    changePercent = ((price - prevClose) / prevClose) * 100;
+  }
+  const profile = quote?.summaryProfile ?? {};
+  return {
+    changePercent,
+    volume: num(quote?.regularMarketVolume),
+    sector: str(profile.sector),
+    industry: str(profile.industry),
+  };
+}
+
+export interface MarketIndexQuote {
+  id: 'ibovespa' | 'ifix' | 'dolar';
+  label: string;
+  value: number | null;
+  changePercent: number | null;
+  updatedAt: string | null;
+  unavailableReason: string | null;
+}
+
+/** Parse defensivo da resposta de câmbio da brapi (USD-BRL). */
+export function parseCurrencyQuote(data: any): {
+  value: number | null;
+  changePercent: number | null;
+} {
+  const row = data?.results?.[0] ?? data?.currency?.[0] ?? data?.[0] ?? null;
+  const num = (v: unknown): number | null => {
+    const n = typeof v === 'string' ? Number(v.replace(',', '.')) : v;
+    return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
+  };
+  const value =
+    num(row?.bidPrice) ?? num(row?.askPrice) ?? num(row?.regularMarketPrice) ?? num(row?.price);
+  const changeRaw = row?.regularMarketChangePercent ?? row?.changePercent ?? row?.pctChange;
+  const changePercent =
+    typeof changeRaw === 'number' && Number.isFinite(changeRaw) ? changeRaw : null;
+  return { value, changePercent };
 }
 
 // ---------------------------------------------------------------------------
@@ -605,6 +664,7 @@ export async function fetchQuoteBundle(symbols: string[]): Promise<QuoteBundle[]
       checklist,
       updatedAt: quoteResult ? new Date(quoteResult.fetchedAt).toISOString() : null,
       stale: quoteResult?.stale ?? false,
+      ...parseQuoteExtras(quote),
     };
   });
   return bundles.filter((b): b is QuoteBundle => b != null);
@@ -657,4 +717,61 @@ export async function fetchQuoteBundlesInBatches(
     out.push(...(await fetchBatch(batch)));
   }
   return out;
+}
+
+// ---------------------------------------------------------------------------
+// Índices/câmbio da tela Mercado (Ibovespa ^BVSP, IFIX, dólar USD-BRL)
+// Cache de 20 min como cotações. Fonte sem resposta/plano sem acesso =
+// value null + motivo honesto — a tela mostra "indisponível na fonte",
+// nunca número inventado.
+// ---------------------------------------------------------------------------
+
+async function fetchIndexQuote(
+  id: MarketIndexQuote['id'],
+  label: string,
+  ticker: string,
+): Promise<MarketIndexQuote> {
+  const key = `index:${ticker}`;
+  const cached = getCached<MarketIndexQuote>(key);
+  if (cached) return cached.data;
+  const data = await brapiFetch(`/quote/${encodeURIComponent(ticker)}`);
+  const quote = data?.results?.[0] ?? null;
+  const value = pickQuotePrice(quote);
+  const result: MarketIndexQuote = {
+    id,
+    label,
+    value,
+    changePercent: value != null ? parseQuoteExtras(quote).changePercent : null,
+    updatedAt: value != null ? new Date().toISOString() : null,
+    unavailableReason:
+      value == null ? 'Indisponível na fonte no momento (brapi/plano gratuito).' : null,
+  };
+  if (value != null) setCached(key, result, QUOTES_TTL_MS);
+  return result;
+}
+
+export async function fetchMarketIndices(): Promise<MarketIndexQuote[]> {
+  const [ibovespa, ifix, dolar] = await Promise.all([
+    fetchIndexQuote('ibovespa', 'Ibovespa', '^BVSP'),
+    fetchIndexQuote('ifix', 'IFIX', 'IFIX'),
+    (async (): Promise<MarketIndexQuote> => {
+      const key = 'index:USD-BRL';
+      const cached = getCached<MarketIndexQuote>(key);
+      if (cached) return cached.data;
+      const data = await brapiFetch('/v2/currency?currency=USD-BRL');
+      const { value, changePercent } = parseCurrencyQuote(data);
+      const result: MarketIndexQuote = {
+        id: 'dolar',
+        label: 'Dólar (USD/BRL)',
+        value,
+        changePercent,
+        updatedAt: value != null ? new Date().toISOString() : null,
+        unavailableReason:
+          value == null ? 'Indisponível na fonte no momento (brapi/plano gratuito).' : null,
+      };
+      if (value != null) setCached(key, result, QUOTES_TTL_MS);
+      return result;
+    })(),
+  ]);
+  return [ibovespa, ifix, dolar];
 }

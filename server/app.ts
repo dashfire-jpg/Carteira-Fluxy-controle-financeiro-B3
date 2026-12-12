@@ -14,6 +14,7 @@ import express from "express";
 import { getFirestore } from "firebase-admin/firestore";
 import {
   fetchDividendsWithMeta,
+  fetchMarketIndices,
   fetchQuoteBundlesInBatches,
   normalizeSymbols,
 } from "./brapi";
@@ -143,6 +144,17 @@ app.get("/api/market/quotes", requireAuth, marketRateLimit, async (req, res) => 
     res.json(quotes);
   } catch (e) {
     console.error("market/quotes failed:", e);
+    res.status(502).json({ error: "Falha ao consultar a brapi.dev" });
+  }
+});
+
+// Índices/câmbio da tela Mercado (Ibovespa, IFIX, dólar via brapi).
+// GET /api/market/indices — item indisponível volta value null + motivo.
+app.get("/api/market/indices", requireAuth, marketRateLimit, async (_req, res) => {
+  try {
+    res.json(await fetchMarketIndices());
+  } catch (e) {
+    console.error("market/indices failed:", e);
     res.status(502).json({ error: "Falha ao consultar a brapi.dev" });
   }
 });
