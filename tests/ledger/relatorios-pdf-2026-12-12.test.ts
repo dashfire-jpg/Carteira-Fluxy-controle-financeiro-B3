@@ -234,3 +234,14 @@ describe('sugestões Claude incorporadas', () => {
     expect(flat).toContain('R$ 150,00');
   });
 });
+
+describe('seletor ano-base abre no ano atual', () => {
+  it('ReportsPanel e TaxPanel inicializam com currentYear (não -1)', async () => {
+    const fs = await import('node:fs');
+    for (const f of ['src/components/ReportsPanel.tsx', 'src/components/TaxPanel.tsx']) {
+      const src = fs.readFileSync(f, 'utf8');
+      expect(src).toContain('useState(currentYear)');
+      expect(src).not.toContain('useState(currentYear - 1)');
+    }
+  });
+});

@@ -23,7 +23,7 @@ interface ReportsPanelProps {
 
 export const ReportsPanel: React.FC<ReportsPanelProps> = ({ assets, transactions, dividends }) => {
   const currentYear = Number(todayInSaoPaulo().slice(0, 4));
-  const [year, setYear] = useState(currentYear - 1);
+  const [year, setYear] = useState(currentYear);
   const years = useMemo(
     () => [currentYear, currentYear - 1, currentYear - 2, currentYear - 3],
     [currentYear],
