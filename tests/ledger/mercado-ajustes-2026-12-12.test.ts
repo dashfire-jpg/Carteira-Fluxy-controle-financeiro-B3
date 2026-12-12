@@ -7,7 +7,8 @@ import {
   type MarketQuote,
 } from '../../src/lib/market';
 import { classifyAssetType } from '../../src/lib/ledger/assetType';
-import { parsePtax, parseQuoteExtras } from '../../server/brapi';
+import { parsePtax, parseQuoteExtras, quoteCloseDate } from '../../server/brapi';
+import { formatBRL4 } from '../../src/lib/utils';
 import type { Asset } from '../../src/types';
 
 const asset = (partial: Partial<Asset>): Asset =>
@@ -94,5 +95,36 @@ describe('dólar PTAX BCB', () => {
   it('sem dado = null honesto', () => {
     expect(parsePtax(null)).toEqual({ value: null, changePercent: null, updatedAt: null });
     expect(parsePtax({ value: [] }).value).toBeNull();
+  });
+  it('PTAX exibido com 4 casas', () => {
+    expect(formatBRL4(5.7407)).toContain('5,7407');
+    expect(formatBRL4(5.74)).toContain('5,7400');
+  });
+});
+
+describe('aliases de indicadores (salvo antigo × fonte)', () => {
+  it('priceEarnings/priceToBook/returnOnEquity viram pl/pvp/roe', () => {
+    expect(mergeIndicators(null, {
+      priceEarnings: 3.65, priceToBook: 1.02,
+      dividendYield: 0.0834, returnOnEquity: 0.2782,
+    } as never)).toEqual({ pl: 3.65, pvp: 1.02, dy: 8.34, roe: 27.82 });
+  });
+  it('número como string pt-BR e decimal', () => {
+    expect(mergeIndicators({ pl: '3,65' } as never, { pvp: '1.02' } as never))
+      .toEqual({ pl: 3.65, pvp: 1.02, dy: null, roe: null });
+  });
+});
+
+describe('data do índice = último fechamento', () => {
+  it('sábado mostra sexta (regularMarketTime), não hoje', () => {
+    // Fechamento sex 11/12/2026 18h SP = 21h UTC; consulta no sábado.
+    expect(quoteCloseDate({ regularMarketTime: '2026-12-11T21:00:00Z' }))
+      .toBe('2026-12-11');
+    expect(quoteCloseDate({ regularMarketTime: Date.parse('2026-12-11T21:00:00Z') / 1000 }))
+      .toBe('2026-12-11');
+  });
+  it('sem horário na fonte = null (não inventa hoje)', () => {
+    expect(quoteCloseDate({})).toBeNull();
+    expect(quoteCloseDate(null)).toBeNull();
   });
 });
