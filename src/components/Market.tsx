@@ -20,6 +20,8 @@ import {
   MAX_COMPARE,
   buildCompareColumns,
   buildMarketAlerts,
+  mergeIndicators,
+  sectorFor,
   normalizeTicker,
   normalizeWatchlist,
   portfolioDistribution,
@@ -45,6 +47,13 @@ const title =
 function pct(value: number | null | undefined): string {
   return typeof value === 'number' && Number.isFinite(value)
     ? `${value > 0 ? '+' : ''}${formatPct2(value)}`
+    : 'sem dado';
+}
+
+// DY/ROE são taxas, não variação: sem sinal "+" (8,34%, não +8,34%).
+function pctRate(value: number | null | undefined): string {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? formatPct2(value)
     : 'sem dado';
 }
 
@@ -141,21 +150,14 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
         price: live?.price ?? (asset ? asset.currentPrice : null),
         changePercent: live?.changePercent ?? asset?.dayChangePercent ?? null,
         volume: live?.volume ?? asset?.dayVolume ?? null,
-        sector: live?.sector ?? asset?.sector ?? null,
+        sector: sectorFor(symbol, live?.sector ?? asset?.sector),
         industry: live?.industry ?? asset?.industry ?? null,
         inPortfolio: portfolioSymbols.includes(symbol),
         inWatchlist: watchlist.includes(symbol),
         positionValue: asset ? asset.quantity * asset.currentPrice : null,
-        indicators:
-          live?.indicators ??
-          (asset?.indicators
-            ? {
-                pl: asset.indicators.pl ?? null,
-                pvp: asset.indicators.pvp ?? null,
-                dy: asset.indicators.dy ?? null,
-                roe: asset.indicators.roe ?? null,
-              }
-            : null),
+        // Mesma fonte da Carteira: campo a campo, ao vivo vence e o
+        // salvo preenche o que a fonte não entregou nesta sync.
+        indicators: mergeIndicators(live?.indicators, asset?.indicators),
       };
     });
   }, [allSymbols, assets, fetched, portfolioSymbols, watchlist]);
@@ -236,8 +238,8 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
     { label: 'Variação do dia', value: (c) => pct(c.changePercent) },
     { label: 'P/L', value: (c) => num(c.pl) },
     { label: 'P/VP', value: (c) => num(c.pvp) },
-    { label: 'DY (fonte)', value: (c) => pct(c.dy) },
-    { label: 'ROE', value: (c) => pct(c.roe) },
+    { label: 'DY (fonte)', value: (c) => pctRate(c.dy) },
+    { label: 'ROE', value: (c) => pctRate(c.roe) },
     { label: 'Setor', value: (c) => c.sector ?? 'sem dado' },
     {
       label: 'Proventos 12m por cota (registrados)',
@@ -295,6 +297,12 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
                   >
                     {pct(idx.changePercent)}
                   </p>
+                  {idx.updatedAt && (
+                    <p className="text-[10px] text-zinc-500 mt-1">
+                      {idx.id === 'dolar' ? 'PTAX venda · ' : ''}
+                      {formatDateOnly(idx.updatedAt)}
+                    </p>
+                  )}
                 </>
               ) : (
                 <p className="text-xs text-zinc-500 mt-2">
@@ -512,8 +520,8 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
         {distribution.sectorCoveragePct < 100 && (
           <p className="text-[11px] text-zinc-500 mt-4">
             Setor conhecido para {formatPct2(distribution.sectorCoveragePct)} do
-            patrimônio — o restante aparece como “Sem dado de setor” até a fonte
-            entregar (sincronize os preços na carteira).
+            patrimônio — o restante aparece como “Sem dado de setor” (fora do
+            mapa local e sem setor na fonte).
           </p>
         )}
       </section>
