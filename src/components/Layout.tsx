@@ -21,7 +21,8 @@ import {
   ArrowUpDown,
   Target,
   Gauge,
-  FileDown
+  FileDown,
+  Calculator
 } from 'lucide-react';
 import { auth, googleProvider, db } from '../firebase';
 import { signInWithPopup, signOut, onAuthStateChanged, User } from 'firebase/auth';
@@ -246,6 +247,7 @@ export const Layout: React.FC<LayoutProps> = ({ children, activeTab, setActiveTa
     { id: 'dashboard', label: 'Início', icon: LayoutDashboard },
     { id: 'portfolio', label: 'Carteira', icon: Briefcase },
     { id: 'mercado', label: 'Mercado', icon: TrendingUp },
+    { id: 'calculadoras', label: 'Calculadoras', icon: Calculator },
     { id: 'transactions', label: 'Histórico', icon: ArrowLeftRight },
     { id: 'importar', label: 'Importar B3', icon: ArrowUpDown },
     { id: 'dividends', label: 'Proventos', icon: CircleDollarSign },

@@ -12,6 +12,7 @@ import { BlockchainAudit } from './components/BlockchainAudit';
 import { AdminPanel } from './components/AdminPanel';
 import { Support } from './components/Support';
 import { Market } from './components/Market';
+import { Calculators } from './components/Calculators';
 import { Legal } from './components/Legal';
 import { portfolioService } from './services/portfolioService';
 import { auth, isFirebaseConfigured } from './firebase';
@@ -216,6 +217,7 @@ export default function App() {
       )}
       {activeTab === 'portfolio' && <Portfolio assets={assets} dividends={dividends} transactions={transactions} />}
       {activeTab === 'mercado' && <Market assets={assets} dividends={dividends} />}
+      {activeTab === 'calculadoras' && <Calculators assets={assets} />}
       {activeTab === 'transactions' && <Transactions transactions={transactions} />}
       {activeTab === 'importar' && (
         <ImportExport assets={assets} transactions={transactions} dividends={dividends} />

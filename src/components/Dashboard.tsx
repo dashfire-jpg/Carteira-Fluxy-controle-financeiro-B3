@@ -57,6 +57,7 @@ import { portfolioService } from '../services/portfolioService';
 import { Performance } from './Performance';
 import { MonthlySummary } from './MonthlySummary';
 import { B3ImportPanel } from './B3ImportPanel';
+import { SubTabs } from './SubTabs';
 import { auth } from '../firebase';
 
 interface DashboardProps {
@@ -68,6 +69,7 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transactions, isAdmin }) => {
+  const [section, setSection] = useState<'resumo' | 'evolucao' | 'composicao' | 'alertas'>('resumo');
   const [marketReports, setMarketReports] = useState<Partial<Report>[]>([]);
   const [isUpdatingPrices, setIsUpdatingPrices] = useState(false);
   const [isIntegrityOk, setIsIntegrityOk] = useState<boolean | null>(null);
@@ -496,6 +498,17 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
           </div>
         </header>
 
+      <SubTabs
+        tabs={[
+          { id: 'resumo', label: 'Resumo' },
+          { id: 'evolucao', label: 'Evolução' },
+          { id: 'composicao', label: 'Composição' },
+          { id: 'alertas', label: 'Alertas e IA' },
+        ]}
+        active={section}
+        onChange={setSection}
+      />
+
       {isSyncing && (
         <div className="p-4 bg-blue-500/10 border border-blue-500/30 rounded-2xl flex items-center gap-3" role="status">
           <RefreshCw size={16} className="text-blue-400 animate-spin shrink-0" />
@@ -505,11 +518,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
         </div>
       )}
 
-      {/* Resumo mensal IA (rodada 6) — extrato explicado do mês fechado */}
-      <MonthlySummary assets={assets} transactions={transactions} dividends={dividends} />
+      {section === 'evolucao' && (
+        <MonthlySummary assets={assets} transactions={transactions} dividends={dividends} />
+      )}
 
       {/* Market Status Bar - Only for Admin */}
-      {isAdmin && (
+      {section === 'alertas' && isAdmin && (
         <div className="relative group">
           <div className="absolute -inset-1 bg-gradient-to-r from-emerald-500/5 via-transparent to-blue-500/5 rounded-3xl blur opacity-50"></div>
           <div className="relative flex flex-col md:flex-row items-center justify-between bg-zinc-900/40 backdrop-blur-2xl border border-white/10 px-8 py-4 rounded-3xl shadow-2xl overflow-hidden">
@@ -568,6 +582,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
       )}
 
       {/* Smart Insights Card */}
+      {section === 'resumo' && (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
         <motion.div 
           initial={{ opacity: 0, x: -20 }}
@@ -745,6 +760,8 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
         )}
       </div>
 
+      )}
+
       {/* Importação oficial da B3 por arquivo (sem senha/sincronização) */}
       <AnimatePresence>
         {showB3Modal && (
@@ -860,6 +877,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
       )}
 
       {/* Summary Cards */}
+      {section === 'resumo' && (<>
       <div className={`grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 md:gap-6 transition-opacity ${isSyncing ? 'opacity-50 pointer-events-none' : ''}`} aria-busy={isSyncing}>
         {cards.map((card, i) => (
           <motion.div
@@ -908,15 +926,20 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
           : 'não verificada — importe a posição oficial da B3 para conferir'}
       </p>
 
+      </>)}
+
       {/* Rentabilidade XIRR × CDI/IPCA + evolução (snapshot diário) */}
+      {section === 'evolucao' && (
       <Performance
         assets={assets}
         transactions={transactions}
         dividends={dividends}
         profile={profile}
       />
+      )}
 
       {/* Charts Section */}
+      {section === 'composicao' && (<>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Portfolio Composition */}
         <div className="bg-zinc-900/40 backdrop-blur-2xl border border-white/10 p-6 md:p-12 rounded-[2rem] md:rounded-[3.5rem] shadow-2xl relative overflow-hidden group">
@@ -1222,8 +1245,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
         )}
       </div>
 
+      </>)}
+
       {/* Dividend Intelligence Section */}
-      {isAdmin && (
+      {section === 'alertas' && isAdmin && (
         <div className="mt-12">
           <div className="bg-zinc-900/40 backdrop-blur-2xl border border-white/10 p-8 rounded-[2.5rem] shadow-2xl relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-64 h-64 bg-purple-500/5 blur-[100px] rounded-full -mr-32 -mt-32 group-hover:scale-110 transition-transform duration-700" />
@@ -1278,7 +1303,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
       )}
 
       {/* Simulador Section (Placeholder) */}
-      {isAdmin && (
+      {section === 'alertas' && isAdmin && (
         <div className="mt-12">
           <div className="bg-zinc-900/40 backdrop-blur-2xl border border-white/10 p-12 rounded-[2.5rem] shadow-2xl relative overflow-hidden group text-center">
             <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 blur-[100px] rounded-full -mr-32 -mt-32 group-hover:scale-110 transition-transform duration-700" />
@@ -1290,6 +1315,10 @@ export const Dashboard: React.FC<DashboardProps> = ({ assets, dividends, transac
             </div>
           </div>
         </div>
+      )}
+
+      {section === 'alertas' && !isAdmin && (
+        <p className="text-sm text-zinc-500">Nenhum alerta ativo no momento. Alertas de proventos próximos aparecem no Resumo.</p>
       )}
 
       {/* Clear Portfolio Confirmation Modal */}
