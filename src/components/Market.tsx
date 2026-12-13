@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Asset, Dividend } from '../types';
 import { auth } from '../firebase';
+import { SubTabs } from './SubTabs';
 import { marketService } from '../services/marketService';
 import { portfolioService } from '../services/portfolioService';
 import { formatBRL, formatBRL4, formatDateOnly, formatNumber2, formatPct2 } from '../lib/utils';
@@ -75,6 +76,7 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
   const [newTicker, setNewTicker] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [section, setSection] = useState<'geral' | 'rankings' | 'comparador' | 'distribuicao'>('geral');
 
   // Watchlist persistida no perfil (users/{uid}.watchlist).
   useEffect(() => {
@@ -265,7 +267,19 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
         </p>
       </div>
 
+      <SubTabs
+        tabs={[
+          { id: 'geral', label: 'Visão geral' },
+          { id: 'rankings', label: 'Rankings e favoritos' },
+          { id: 'comparador', label: 'Comparador' },
+          { id: 'distribuicao', label: 'Distribuição' },
+        ]}
+        active={section}
+        onChange={setSection}
+      />
+
       {/* Índices */}
+      {section === 'geral' && (<>
       <section className={card}>
         <p className={title}>
           <TrendingUp size={14} className="text-emerald-500" /> Índices e câmbio
@@ -336,7 +350,10 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
         )}
       </section>
 
+      </>)}
+
       {/* Rankings + Watchlist */}
+      {section === 'rankings' && (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className={card}>
           <p className={title}>
@@ -416,7 +433,10 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
         </section>
       </div>
 
+      )}
+
       {/* Comparador */}
+      {section === 'comparador' && (
       <section className={card}>
         <p className={title}>
           <GitCompareArrows size={14} className="text-emerald-500" /> Comparador (até {MAX_COMPARE} ativos)
@@ -476,7 +496,10 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
         </p>
       </section>
 
+      )}
+
       {/* Distribuição */}
+      {section === 'distribuicao' && (<>
       <section className={card}>
         <p className={title}>
           <PieChart size={14} className="text-emerald-500" /> Distribuição da carteira
@@ -553,6 +576,7 @@ export const Market: React.FC<{ assets: Asset[]; dividends: Dividend[] }> = ({
           oficial da B3 antes de operar.
         </p>
       </section>
+      </>)}
     </div>
   );
 };

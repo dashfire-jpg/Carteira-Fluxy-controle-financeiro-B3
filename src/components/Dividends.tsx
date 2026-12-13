@@ -12,6 +12,7 @@ import { marketService } from '../services/marketService';
 import { portfolioService } from '../services/portfolioService';
 import { auth } from '../firebase';
 import { DividendSalary } from './DividendSalary';
+import { SubTabs } from './SubTabs';
 import { buildIncomeEvents } from '../lib/ledger';
 import { formatBRL, formatDateOnly, formatPct2 } from '../lib/utils';
 
@@ -32,6 +33,7 @@ export const Dividends: React.FC<DividendsProps> = ({ assets, dividends, transac
   const [isCleaning, setIsCleaning] = useState(false);
   const [cleanedCount, setCleanedCount] = useState<number | null>(null);
   const [groupingMode, setGroupingMode] = useState<'monthly' | 'quarterly' | 'annually'>('monthly');
+  const [section, setSection] = useState<'resumo' | 'calendario'>('resumo');
 
   // Renda do usuário: valor por cota × posição na data-com (extrato B3
   // entra pelo total registrado e vence a brapi). Provento de ativo que
@@ -224,9 +226,21 @@ export const Dividends: React.FC<DividendsProps> = ({ assets, dividends, transac
         )}
       </AnimatePresence>
 
-      <DividendSalary dividends={dividends} transactions={transactions} />
+      <SubTabs
+        tabs={[
+          { id: 'resumo', label: 'Resumo e salário' },
+          { id: 'calendario', label: 'Calendário' },
+        ]}
+        active={section}
+        onChange={setSection}
+      />
+
+      {section === 'resumo' && (
+        <DividendSalary dividends={dividends} transactions={transactions} />
+      )}
 
       {/* Dividend Calendar */}
+      {section === 'calendario' && (
       <div className="space-y-10">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-center gap-3">
@@ -352,7 +366,7 @@ export const Dividends: React.FC<DividendsProps> = ({ assets, dividends, transac
           ))}
         </div>
       </div>
+      )}
     </div>
   );
 };
-
